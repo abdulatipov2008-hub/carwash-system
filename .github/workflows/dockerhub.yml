@@ -1,0 +1,42 @@
+name: Docker Hub
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare temporary environment
+        env:
+          HUB_USER: ${{ secrets.DOCKERHUB_USER }}
+        run: |
+          test -n "$HUB_USER" || { echo "Add DOCKERHUB_USER and DOCKERHUB_TOKEN in repository secrets"; exit 1; }
+          bash scripts/init.sh "$HUB_USER"
+      - name: Log in to Docker Hub
+        env:
+          HUB_USER: ${{ secrets.DOCKERHUB_USER }}
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: printf '%s' "$HUB_TOKEN" | docker login --username "$HUB_USER" --password-stdin
+      - name: Test before publishing
+        run: |
+          docker compose build
+          docker compose up -d --wait
+          bash scripts/check.sh
+          python3 scripts/scenario.py
+      - name: Push and verify registry startup
+        run: |
+          docker compose push drivers washes notify
+          docker compose down
+          docker compose pull drivers washes notify
+          docker compose up -d --no-build --wait
+          docker compose ps
+          bash scripts/check.sh
+      - name: Clean up
+        if: always()
+        run: |
+          docker compose down || true
+          docker logout
