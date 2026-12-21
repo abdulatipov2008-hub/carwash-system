@@ -1,18 +1,20 @@
 # Проверка безопасности
 
-| Мера | Проверка | Результат локальной проверки |
+Контейнерные проверки выполнены в [GitHub Actions](https://github.com/abdulatipov2008-hub/carwash-system/actions/runs/50892450933/job/157091913039) на Ubuntu. Проверки с отключением зависимостей выполнены локально с H2 и кэшем в памяти.
+
+| Мера | Проверка | Результат |
 |---|---|---|
 | Игнорирование пароля | `git check-ignore .env` и `git ls-files '*.env*'` | Игнорируется, отслеживается только пример |
 | История | `git log --all -- .env` | Нет коммитов |
 | Права | `bash scripts/init.sh` и `ls -l .env` | Скрипт выполняет chmod 600. На NTFS Git Bash может показать 644 при повторном входе. Для проверки POSIX использовать домашний каталог WSL |
 | Пароль из окружения | Проверить файлы application.properties, docker-compose.yml | Нет встроенного пароля. Образец содержит пустое поле |
-| Единственный вход | `docker compose config --quiet`, секция ports | Только gateway на 127.0.0.1:8080. Проверка запущенных портов через docker compose ps |
-| Изоляция backend | `docker network inspect carwash-system_backend --format '{{.Internal}}'` | В YAML задано true. Проверить после старта |
-| Права процесса | `docker compose exec drivers whoami` | В трёх Dockerfile есть USER app. В контейнере ожидается app |
-| Скрытие версии | `curl -sI localhost:8080/health` | server_tokens off. Ожидается Server: nginx |
-| Контроль трафика | `bash scripts/verify.sh` | 5 запросов/с и burst 10. Проверить 429 и 404 для /admin |
+| Единственный вход | `docker compose config --quiet`, секция ports | Только gateway на 127.0.0.1:8080. У пяти внутренних контейнеров нет опубликованных портов |
+| Изоляция backend | `docker network inspect carwash-system_backend --format '{{.Internal}}'` | Получено true при работе стенда |
+| Права процесса | `docker compose exec drivers whoami` | Все три приложения работают от имени app |
+| Скрытие версии | `curl -sI localhost:8080/health` | server_tokens off. Получен Server: nginx |
+| Контроль трафика | `bash scripts/verify.sh` | 5 запросов/с и burst 10. Получены 429 при серии запросов и 404 для /admin |
 | Параметры SQL | DriverController, WashController | Значения передаются через параметры JDBC |
-| Валидация | scripts/scenario.py | На H2 проверены ответы 400 для пустого ФИО и отрицательной цены |
+| Валидация | scripts/scenario.py | На H2 и PostgreSQL проверены ответы 400 для пустого ФИО и отрицательной цены |
 | Сбои HTTP | Журнал локальных испытаний | Без notify запись сохранена. Без drivers возвращается 503 |
 
 Использовать только вымышленные данные. На учебном стенде отсутствуют вход и разграничение ролей. Публичный доступ к работающему API, БД и Redis не предусмотрен. Не публиковать вывод docker compose config без --quiet, содержимое .env и журналы с реальными телефонами. При утечке отозвать секрет и изменить пароль роли в БД, обновить .env, перезапустить сервисы и очистить историю публикации. Не удалять том с рабочими данными.
