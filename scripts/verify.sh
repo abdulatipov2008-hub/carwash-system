@@ -30,7 +30,13 @@ echo "$codes"
 grep -q 429 <<< "$codes"
 docker compose up -d --wait --scale washes=2
 docker compose restart gateway
-curl -fsS --retry 8 --retry-connrefused "$base/health"
+# После restart Docker может принять соединение до готовности nginx.
+for attempt in {1..30}; do
+  if curl -fsS -o /dev/null --max-time 3 "$base/health"; then break; fi
+  sleep 1
+done
+curl -fsS --max-time 5 "$base/health"
+echo
 addresses=$(for i in {1..6}; do curl -fsS -D - -o /dev/null "$base/health/washes" | tr -d '\r' | grep -i '^X-Upstream:'; done)
 echo "$addresses"
 test "$(sort -u <<< "$addresses" | wc -l)" -eq 2
