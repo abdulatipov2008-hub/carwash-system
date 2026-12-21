@@ -1,6 +1,9 @@
 name: Docker Hub
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/dockerhub-release']
 permissions:
   contents: read
 jobs:
@@ -31,6 +34,9 @@ jobs:
         run: |
           docker compose push drivers washes notify
           docker compose down
+          docker logout
+          docker compose images
+          docker compose config --images | grep '/carwash-' | xargs docker image rm
           docker compose pull drivers washes notify
           docker compose up -d --no-build --wait
           docker compose ps
