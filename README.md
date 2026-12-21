@@ -6,7 +6,9 @@
 
 ## Запуск
 
-Нужны Docker с Compose, Bash, curl и Python 3 для тестов. В Windows откройте Git Bash в папке проекта или используйте WSL с интеграцией Docker Desktop.
+В Windows с установленными Docker Desktop и Git for Windows можно дважды щёлкнуть [Start-Carwash.cmd](Start-Carwash.cmd). Скрипт запускает Docker, готовит .env при первом старте, собирает проект и проверяет три сервиса.
+
+Для запуска вручную нужны Docker с Compose, Bash, curl и Python 3 для тестов. В Windows откройте Git Bash в папке проекта или используйте WSL с интеграцией Docker Desktop.
 
 ```bash
 bash scripts/init.sh
@@ -47,6 +49,10 @@ curl -i "$URL/washes"
 На повторном чтении ожидается X-Cache: HIT. Если справочник не содержит водителя, ответ будет 400. Недоступность drivers приводит к 503. Ошибка доставки в notify не отменяет создание мойки.
 
 ## Проверки и публикация
+
+[Релиз v1.0.0](https://github.com/abdulatipov2008-hub/carwash-system/tree/v1.0.0) прошёл [контейнерные проверки](https://github.com/abdulatipov2008-hub/carwash-system/actions/runs/50892450933). PostgreSQL сохранил запись после перезапуска, Redis вернул TTL 29 секунд, шесть запросов попеременно попали в две копии washes.
+
+Для публикации из GitHub сохраните логин Docker Hub в `DOCKERHUB_USER` и токен с правами чтения и записи в `DOCKERHUB_TOKEN` в разделе Secrets and variables → Actions. Откройте [Docker Hub](https://github.com/abdulatipov2008-hub/carwash-system/actions/workflows/dockerhub.yml), нажмите Run workflow и выберите main. Задание публикует три образа, загружает их обратно и проверяет запуск без сборки.
 
 - `python3 scripts/scenario.py` выполняет CRUD, проверяет отклонение неверных данных, уведомление и сброс кэша. Удаляет только созданные им записи.
 - `bash scripts/verify.sh` дополнительно проверяет 404, 429, два экземпляра washes и сохранность после down/up. Временно останавливает учебный стенд, сохраняет том и возвращает одну копию. Запускайте без параллельной нагрузки.
