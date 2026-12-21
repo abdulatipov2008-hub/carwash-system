@@ -14,7 +14,11 @@ for service in drivers washes notify; do
   echo "$service: $uid"
   test "$uid" = app
 done
-if docker compose port washes 8080; then exit 1; fi
+for service in drivers washes notify db redis; do
+  count=$(docker inspect -f '{{len .HostConfig.PortBindings}}' "$(docker compose ps -q "$service")")
+  echo "$service: published ports = $count"
+  test "$count" = 0
+done
 echo "backend internal:"
 docker network inspect carwash-system_backend --format '{{.Internal}}' | grep true
 curl -sI "$base/health" | tr -d '\r' | grep -ix 'Server: nginx'
